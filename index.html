@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2C124A">
+  <meta name="description" content="The digital class yearbook for the FUT Minna School of Science and Technology Education, Department of Industrial and Technology Education, M.Tech and Ph.D yearbooks, organised by academic session.">
+  <title>Our Legacy — FUT Minna Postgraduate Yearbooks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("ourLegacyTheme")==="dark"?"dark":"light"}catch{document.documentElement.dataset.theme="light"}</script>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/pdf-export.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <header class="site-header" id="site-header">
+    <a class="brand" href="#/" aria-label="FUT Minna Yearbook home">
+      <span class="brand-mark"><img src="/api/crest" alt="University crest uploaded by the coordinator" width="53" height="53" onerror="this.style.display='none'" /><span class="brand-crest-fallback">FUT</span></span>
+      <span class="brand-copy"><strong>OUR LEGACY</strong><small id="brand-edition">FUT MINNA · Ph.D 2025/2026</small></span>
+    </a>
+    <button class="theme-switch" id="theme-switch" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Dark mode</span></button>
+    <button class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="primary-nav" id="primary-nav" aria-label="Main navigation">
+      <select id="site-edition" class="header-edition" aria-label="Select yearbook edition"><option>Ph.D · 2025/2026</option></select>
+      <a href="#/" data-nav="/">Home</a>
+      <a href="#/album" data-nav="/album">The Yearbook</a>
+      <a href="#/classmates" data-nav="/classmates">Our Scholars</a>
+      <a class="nav-cta" href="#/join" data-nav="/join">Add Your Story <span>↗</span></a>
+    </nav>
+  </header>
+  <main id="app" aria-live="polite"></main>
+  <footer class="site-footer" id="site-footer">
+    <div class="footer-line"></div>
+    <div class="footer-inner"><div><div class="footer-brand">OUR LEGACY</div><p>A collection of minds. A legacy of scholars.</p></div><div class="footer-links"><span>Industrial & Technology Education</span><span>SSTE · Federal University of Technology, Minna</span><a href="#/admin">Coordinator access</a></div></div>
+    <div class="footer-bottom"><span>© Our Legacy · SSTE Yearbook Project</span><span>Created for our class, preserved for tomorrow.</span></div>
+  </footer>
+</body>
+</html>
