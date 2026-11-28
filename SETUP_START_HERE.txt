@@ -1,37 +1,24 @@
-OUR LEGACY 3.4 — FUT MINNA YEARBOOK
+OUR LEGACY 3.8.1 — Blank YearbookPages Sheet Fix
+=================================================
 
-FINAL ADDITIONS
-- Admin → University identity: upload, replace or remove the correct FUT Minna crest once for every M.Tech and Ph.D edition. Logo is saved privately in Google Drive and rendered on the website and PDF exports.
-- Admin → Front Cover: upload a different group photo for each academic programme/session.
-- Display mode: use the header's moon/sun button to switch Light / Dark. This preference is saved in each visitor's browser and does not affect the printed yearbook.
+This is a maintenance update to Version 3.8.
 
-ACTIVATE LIVE STORAGE
-1. Create a Google Sheet; Extensions → Apps Script.
-2. Paste the entire `google-apps-script/Code.gs`, set script property YEARBOOK_API_SECRET, and run initialiseYearbook.
-3. Deploy Apps Script as web app (Execute as Me, access Anyone).
-4. Connect Vercel environment variables APPS_SCRIPT_URL, APPS_SCRIPT_SECRET, ADMIN_PASSWORD and ADMIN_SESSION_SECRET.
-5. Deploy the website on Vercel and sign in at #/admin.
-6. Upload your official logo and each class cover photo.
+FIXED: Apps Script initialization no longer crashes when YearbookPages (or an
+existing worksheet) is completely empty and getLastColumn() returns zero.
+Existing profile and edition records are preserved. No credentials change.
 
-IMPORTANT
-If upgrading an existing Vercel release, update both the website code and the Google Apps Script deployment version. Just saving Code.gs does not update an already deployed web app.
-This ZIP is a working preview until backend keys are connected. No logo is included; use the genuine file you upload.
+FOR YOUR CURRENT ERROR:
+1. In your existing Google Sheet, open Extensions > Apps Script.
+2. Replace the ENTIRE Code.gs contents with google-apps-script/Code.gs in this ZIP.
+3. Save and run initialiseYearbook again.
+4. Verify that the YearbookPages tab has 21 headers in row 1.
+5. Deploy > Manage deployments > Edit (pencil) > New version > Deploy.
 
+You DO NOT need to create a new spreadsheet, change the API secret, recreate
+your Google Drive folder, or enter YearbookPages headers manually.
 
-VERSION 3.4: One A4 PDF page per scholar. Phone/email and matric in shareable exports are included only after separate explicit permission. Update Code.gs in the connected Apps Script and redeploy its version.
-
-3.6 COORDINATOR CONTENT EDITING: In the admin dashboard, select a degree/session and open Edition Settings → Editorial text & appearance. Edit the opening and closing statement, homepage narratives, and photo shapes, then Save edition settings. These changes affect only that selected book and appear in its digital pages and PDF exports. Keep the university logo as an authentic image without reshaping it.
-
-VERIFIED CLASSMATE PDF ACCESS — VERSION 3.6
---------------------------------------------
-The complete-book PDF and full browser print now require an approved classmate session or signed-in coordinator.
-
-After setting up Google Apps Script and Vercel:
-1. In the admin dashboard, select the M.Tech or Ph.D edition and keep “Allow verified classmates to download the full book” enabled.
-2. Approve a classmate profile. Click “Book access link” beside their name. Send it privately to that person.
-3. They open it once, receive 7 days of access on that browser and can download their edition’s full book.
-4. “Revoke book access” disables their sessions; disabling edition downloads revokes all classmate sessions for the edition.
-
-IMPORTANT: Replace the Google Apps Script Code.gs as well as the website files. Run initialiseYearbook() again and redeploy the Apps Script web app as a new version.
-
-This feature gates the site's official full-book export. Approved public profiles and single-page PDFs remain shareable; they can still be manually saved or combined.
+The remaining website frontend/code is the same as 3.8. If you had already
+updated your GitHub project to 3.8, you do NOT need to update GitHub/Vercel
+for this fix; only update and redeploy Apps Script. If your Vercel website is
+still on 3.7, deploy this version's frontend to GitHub/Vercel after the backend
+is working to activate the Page Manager.

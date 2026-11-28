@@ -17,6 +17,27 @@ export default async function handler(req,res){
    if(!validProfile(fields)||!validPhone(fields.phone)||!validPhoto(b.photoBase64)||b.consentPublic!==true||b.consentPrint!==true)return send(res,400,{ok:false,error:'Complete every required detail, include a valid portrait, and confirm consent.'});
    return send(res,200,await callBackend({action,edition:b.edition,...fields,photoBase64:b.photoBase64,consentPublic:true,consentPrint:true}));
   }
+  // Custom editorial pages and leadership portraits are coordinator-only.
+  if(['savePage','deletePage','movePage','setPagePhoto'].includes(action)){
+   if(!validEdition(b.edition))return send(res,400,{ok:false,error:'Invalid class edition.'});
+   const id=typeof b.id==='string'&&/^[a-f0-9-]{36}$/.test(b.id)?b.id:'';
+   if(action!=='savePage'&&!id)return send(res,400,{ok:false,error:'Choose an existing page.'});
+   if(action==='savePage'){
+    if(b.id&&!id)return send(res,400,{ok:false,error:'Invalid page identifier.'});
+    if(!['leadership','editorial'].includes(b.pageType))return send(res,400,{ok:false,error:'Choose a supported page type.'});
+    const placement=String(b.placement||'');
+    if(!['afterCover','afterOpening','beforeScholars','afterScholars','beforeClosing','afterClosing'].includes(placement)&&!/^afterScholar:[a-f0-9-]{36}$/.test(placement))return send(res,400,{ok:false,error:'Choose a valid page position.'});
+    const keys={title:100,subtitle:170,body:900,deanName:95,deanRole:115,hodName:95,hodRole:115,pgName:95,pgRole:115},values={};
+    for(const [key,max] of Object.entries(keys))values[key]=trim(b[key],max);
+    return send(res,200,await callBackend({action,edition:b.edition,id,pageType:b.pageType,placement,published:b.published===true,...values}));
+   }
+   if(action==='setPagePhoto'){
+    if(!['imageFileId','deanPhotoId','hodPhotoId','pgPhotoId'].includes(b.slot)||!validPhoto(b.photoBase64))return send(res,400,{ok:false,error:'Choose a valid portrait JPG under 1.5 MB.'});
+    return send(res,200,await callBackend({action,edition:b.edition,id,slot:b.slot,photoBase64:b.photoBase64}));
+   }
+   if(action==='movePage'&&!['up','down'].includes(b.direction))return send(res,400,{ok:false,error:'Invalid page ordering direction.'});
+   return send(res,200,await callBackend({action,edition:b.edition,id,...(action==='movePage'?{direction:b.direction}:{})}));
+  }
   if(action==='issueBookAccess'){
    if(!validProfileId(b.id)||!validEdition(b.edition))return send(res,400,{ok:false,error:'Select an approved scholar and edition.'});
    const token=crypto.randomBytes(36).toString('base64url');

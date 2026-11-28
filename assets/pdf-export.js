@@ -23,6 +23,37 @@
     return { canvas,ctx };
   };
   function rect(c,x,y,w,h,fill){c.fillStyle=fill;c.fillRect(x,y,w,h);}
+  // Print-safe foil and vellum: tonal gradients rather than extra decorative shapes.
+  function velvetSurface(c,w=827,h=1170){
+    const base=c.createLinearGradient(0,0,w,h);
+    base.addColorStop(0,'#643985');base.addColorStop(.28,'#4a2567');
+    base.addColorStop(.67,'#301444');base.addColorStop(1,'#1d0a30');
+    rect(c,0,0,w,h,base);
+    const glow=c.createRadialGradient(w*.72,h*.13,5,w*.72,h*.13,w*.8);
+    glow.addColorStop(0,'rgba(206,157,224,.23)');glow.addColorStop(.44,'rgba(159,94,187,.10)');glow.addColorStop(1,'rgba(70,26,91,0)');
+    rect(c,0,0,w,h,glow);
+    const satin=c.createLinearGradient(0,0,w,h*.4);
+    satin.addColorStop(0,'rgba(255,232,190,.08)');satin.addColorStop(.3,'rgba(255,229,174,0)');
+    satin.addColorStop(.65,'rgba(249,211,169,.055)');satin.addColorStop(1,'rgba(249,211,169,0)');
+    rect(c,0,0,w,h,satin);
+    line(c,49,46,w-49,46,'rgba(247,224,178,.68)',1.35);
+    line(c,49,h-46,w-49,h-46,'rgba(247,224,178,.68)',1.35);
+  }
+  function vellumSurface(c,w=827,h=1170){
+    const g=c.createLinearGradient(0,0,w,h);
+    g.addColorStop(0,'#fbf4e7');g.addColorStop(.55,'#f7edde');g.addColorStop(1,'#f2e5db');
+    rect(c,0,0,w,h,g);
+    const edge=c.createLinearGradient(0,0,w,0);
+    edge.addColorStop(0,'rgba(64,22,79,.06)');edge.addColorStop(.24,'rgba(64,22,79,0)');
+    edge.addColorStop(.79,'rgba(110,66,97,0)');edge.addColorStop(1,'rgba(110,66,97,.05)');
+    rect(c,0,0,w,h,edge);
+  }
+  function foil(c,x1=0,y1=0,x2=827,y2=0){
+    const g=c.createLinearGradient(x1,y1,x2,y2);
+    g.addColorStop(0,'#b98a53');g.addColorStop(.28,'#e2bf84');g.addColorStop(.5,'#fff0c9');
+    g.addColorStop(.75,'#d5a96c');g.addColorStop(1,'#f7ddab');
+    return g;
+  }
   function stroke(c,x,y,w,h,color,weight=1){c.strokeStyle=color;c.lineWidth=weight;c.strokeRect(x,y,w,h);}
   function line(c,x1,y1,x2,y2,color,width=1){c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
   function type(c,text,x,y,size=16,face=sans,color=C.ink,align='left',weight='normal',maxWidth){
@@ -104,29 +135,29 @@
     ctx.drawImage(logo,cx-w/2,cy-h/2,w,h);ctx.restore();
   }
   function pageCover(ctx,img,year,department,demo,degree='PhD',title='Our Legacy',subtitle='The Class Yearbook',logo=null,settings={}){
-    const g=ctx.createLinearGradient(0,0,827,1169);g.addColorStop(0,'#4f2a6d');g.addColorStop(.52,'#311547');g.addColorStop(1,'#1f0f31');rect(ctx,0,0,827,1169.5,g);
+    velvetSurface(ctx);
     border(ctx,38,38,751,1093);
     crest(ctx,logo,413,105,84);
     type(ctx,'FEDERAL UNIVERSITY OF TECHNOLOGY, MINNA',413,167,17,sans,'#eadbe9','center','600');
     line(ctx,344,196,483,196,C.gold,2);
     if(title.toLowerCase()==='our legacy'){
       type(ctx,'OUR',413,283,81,serif,'#ffffff','center','600');
-      type(ctx,'Legacy',413,371,96,serif,'#f0d49c','center');
+      type(ctx,'Legacy',413,371,96,serif,foil(ctx,200,275,650,375),'center');
     }else{
       let size=62;while(size>30){ctx.font=`600 ${size}px ${serif}`;if(ctx.measureText(title).width<650)break;size-=2;}
-      type(ctx,title,413,337,size,serif,'#f0d49c','center','600',650);
+      type(ctx,title,413,337,size,serif,foil(ctx,160,290,660,380),'center','600',650);
     }
     type(ctx,(degreeLabel(degree)+' · '+subtitle.toUpperCase()).slice(0,63),413,421,15,sans,'#e6d7e6','center','600',660);
     if((settings.coverShape||'classic')==='classic')rect(ctx,84,468,659,396,'#bba07c');framedImage(ctx,img,91,475,645,382,'CLASS PHOTOGRAPH',settings.coverShape||'classic');
-    type(ctx,year,413,935,44,serif,'#f0d49c','center','600');
+    type(ctx,year,413,935,44,serif,foil(ctx,280,900,550,940),'center','600');
     type(ctx,department.toUpperCase(),413,988,15,sans,'#ebe0ed','center','600',630);
     type(ctx,'SCHOOL OF SCIENCE AND TECHNOLOGY EDUCATION',413,1023,14,sans,'#d6c1df','center','600',620);
     if(demo)type(ctx,'DESIGN PREVIEW · SAMPLE EDITION',413,1084,12,sans,'#f2d2a6','center','600');
   }
   function pageOpening(ctx,year,pageNo,settings={}){
-    rect(ctx,0,0,827,1170,C.ivory);rect(ctx,0,0,20,1170,C.purple);
+    vellumSurface(ctx);rect(ctx,0,0,23,1170,'#3c194d');rect(ctx,23,0,6,1170,C.gold);line(ctx,74,71,753,71,'#d7bd94',1);line(ctx,74,1092,753,1092,'#d7bd94',1);
     line(ctx,110,181,716,181,C.gold,2);
-    type(ctx,'01   /   THE OPENING NOTE',111,154,15,sans,'#ae8a57','left','600');
+    type(ctx,'01   /   THE OPENING NOTE',111,154,15,sans,'#916839','left','600');
     const heading=editorial(settings,'openingHeading','To the minds that made this journey matter.');
     let size=67,headingLines=[];
     for(;size>=32;size-=2){headingLines=wrap(ctx,heading,609,size,serif);if(headingLines.length<=5)break;}
@@ -138,7 +169,7 @@
     const bottomLimit=1015;
     let bodySize=24,rows=[];
     for(;bodySize>=14;bodySize--){rows=wrap(ctx,message,606,bodySize,serif);if(rows.length*bodySize*1.5<=bottomLimit-(afterTitle+68))break;}
-    paragraph(ctx,message,111,afterTitle+67,600,bodySize,bodySize*1.5,serif,'#574c60',Math.floor((bottomLimit-afterTitle-68)/(bodySize*1.5)));
+    paragraph(ctx,message,111,afterTitle+67,600,bodySize,bodySize*1.5,serif,'#5d4b63',Math.floor((bottomLimit-afterTitle-68)/(bodySize*1.5)));
     type(ctx,'WITH PRIDE, CLASS OF '+year,111,1059,15,sans,'#a27d51','left','600');
     footer(ctx,pageNo);
   }
@@ -185,10 +216,9 @@
   // A complete editorial scholar profile on ONE A4 page: portrait, credentials,
   // workplace, consented directory information and an authentic personal message.
   function pageScholar(ctx,p,img,i,pageNo,year,degree,logo=null,settings={}){
-    const bg=ctx.createLinearGradient(0,0,827,1170);bg.addColorStop(0,'#fbf8f3');bg.addColorStop(1,'#f1eae0');
-    rect(ctx,0,0,827,1170,bg);
+    vellumSurface(ctx);
     rect(ctx,0,0,25,1170,C.purple);
-    rect(ctx,25,0,802,170,C.purple);
+    const header=ctx.createLinearGradient(25,0,827,170);header.addColorStop(0,'#260d3a');header.addColorStop(.67,'#4b2565');header.addColorStop(1,'#6c4187');rect(ctx,25,0,802,170,header);
     rect(ctx,25,166,802,4,C.gold);
     line(ctx,62,53,768,53,'#94719b',.65);
     if(logo)crest(ctx,logo,108,108,76);
@@ -226,7 +256,7 @@
       });
     }
     // Full-width reflection on a softly tinted panel, never a second page.
-    rect(ctx,62,811,694,272,'#eae1dc');rect(ctx,62,811,5,272,C.gold);
+    rect(ctx,62,811,694,272,'#ece2df');rect(ctx,62,811,5,272,C.gold);
     type(ctx,'IN THEIR OWN WORDS',91,852,13,sans,'#956c43','left','700');
     line(ctx,91,865,726,865,'#cfb8ac',.8);
     const message='“'+(p.message||'A journey worth preserving for generations to come.')+'”';
@@ -238,13 +268,13 @@
     type(ctx,String(pageNo).padStart(2,'0'),751,1136,17,serif,'#8f6c92','right','600');
   }
   function pageClosing(ctx,year,degree,logo=null,settings={}){
-    const grad=ctx.createLinearGradient(0,0,827,1170);grad.addColorStop(0,C.purple);grad.addColorStop(1,'#5e3676');rect(ctx,0,0,827,1170,grad);
+    velvetSurface(ctx);
     border(ctx,39,39,749,1091);crest(ctx,logo,413,311,130);
     const heading=editorial(settings,'closingHeading','The story continues.');
     let closingSize=79,closingLines=[];
     for(;closingSize>=31;closingSize-=2){closingLines=wrap(ctx,heading,650,closingSize,serif);if(closingLines.length<=3)break;}
     const closingLead=closingSize*1.2;
-    closingLines.slice(0,3).forEach((line,j)=>type(ctx,line,413,466+j*closingLead,closingSize,serif,j===0?C.white:'#e8c98d','center','500',650));
+    closingLines.slice(0,3).forEach((line,j)=>type(ctx,line,413,466+j*closingLead,closingSize,serif,j===0?C.white:foil(ctx,150,430,690,650),'center','500',650));
     const dividerY=Math.min(754,500+closingLines.length*closingLead);
     line(ctx,341,dividerY,487,dividerY,C.gold,2);
     const message=editorial(settings,'closingText','One class. Many stories. A shared legacy.');
@@ -256,6 +286,47 @@
     type(ctx,'FEDERAL UNIVERSITY OF TECHNOLOGY, MINNA',413,1012,14,sans,'#e1cfe4','center','600');
   }
 
+  // Coordinator-authored A4 pages use the same luminous-paper palette as scholar pages.
+  function customTop(ctx,kicker,title,subtitle,year,degree){
+    vellumSurface(ctx);rect(ctx,0,0,22,1170,'#371447');rect(ctx,22,0,7,1170,C.gold);
+    const grad=ctx.createLinearGradient(29,0,827,210);grad.addColorStop(0,'#301443');grad.addColorStop(.7,'#52276c');grad.addColorStop(1,'#714589');rect(ctx,29,0,798,202,grad);
+    type(ctx,'OUR LEGACY  /  '+kicker.toUpperCase(),77,71,14,sans,'#e8ce9e','left','700');
+    let size=53,lines=[];for(;size>=24;size-=1){lines=wrap(ctx,title||'Academic Leadership',660,size,serif,'600');if(lines.length<=2)break;}
+    lines.slice(0,2).forEach((line,i)=>type(ctx,line,76,135+i*size*1.1,size,serif,'#fff5ea','left','600',675));
+    type(ctx,subtitle||('FEDERAL UNIVERSITY OF TECHNOLOGY, MINNA'),78,248,16,sans,'#85603b','left','600',669);
+    line(ctx,76,269,752,269,C.gold,2);
+    line(ctx,76,1108,753,1108,'#b79c72',1);
+    type(ctx,degreeLabel(degree)+'  ·  '+year,79,1135,13,sans,'#8a6d85','left','600');
+  }
+  function pageLeadership(ctx,page,images,pageNo,year,degree){
+    customTop(ctx,'Academic Leadership',page.title,page.subtitle,year,degree);
+    const cols=[{x:79,role:'THE DEAN',name:page.deanName,title:page.deanRole,img:images.deanPhotoId},
+     {x:308,role:'HEAD OF DEPARTMENT',name:page.hodName,title:page.hodRole,img:images.hodPhotoId},
+     {x:537,role:'PG COORDINATOR',name:page.pgName,title:page.pgRole,img:images.pgPhotoId}];
+    cols.forEach(p=>{
+     // Formal rectangular portrait; full photograph, without face transformations.
+     rect(ctx,p.x-4,302,219,356,'#e3d3db');framedImage(ctx,p.img,p.x,307,211,343,'ACADEMIC PORTRAIT','classic');
+     line(ctx,p.x,673,p.x+210,673,C.gold,2);
+     type(ctx,p.role,p.x,706,12,sans,'#9c7947','left','700',211);
+     let ns=24,words=[];for(;ns>=15;ns--){words=wrap(ctx,p.name||'Name to be added',210,ns,serif,'600');if(words.length<=3)break;}
+     words.slice(0,3).forEach((ln,i)=>type(ctx,ln,p.x,742+i*ns*1.17,ns,serif,C.purple,'left','600',211));
+     paragraph(ctx,p.title||'',p.x,832,208,15,21,sans,'#695a6d',4);
+    });
+    if(page.body){rect(ctx,76,919,675,143,'#eee5dd');rect(ctx,76,919,5,143,C.gold);let size=18,lines=[];for(;size>=13;size--){lines=wrap(ctx,page.body,613,size,serif);if(lines.length*size*1.45<108)break;}
+     paragraph(ctx,page.body,100,954,613,size,size*1.45,serif,'#5e4d60',Math.floor(105/(size*1.45)));}
+    else type(ctx,'HONOURING THE LEADERS WHO GUIDED OUR ACADEMIC JOURNEY',413,986,14,sans,'#a17a4f','center','600',650);
+    type(ctx,String(pageNo).padStart(2,'0'),745,1135,15,serif,'#926d9e','right');
+  }
+  function pageEditorial(ctx,page,img,pageNo,year,degree){
+    customTop(ctx,'Special Feature',page.title,page.subtitle,year,degree);
+    let bodyY=339;
+    if(page.imageFileId){rect(ctx,78,312,673,492,'#c1a9b4');framedImage(ctx,img,83,317,663,482,'FEATURE PHOTOGRAPH','rounded');bodyY=846;}
+    const left=page.imageFileId?96:100,maxW=page.imageFileId?635:625,remaining=page.imageFileId?210:675;
+    if(!page.imageFileId){line(ctx,101,337,220,337,C.gold,5);bodyY=399;}
+    let size=page.imageFileId?20:28,lines=[];for(;size>=14;size--){lines=wrap(ctx,page.body,maxW,size,serif);if(lines.length*size*1.5<=remaining)break;}
+    paragraph(ctx,page.body||'',left,bodyY,maxW,size,size*1.5,serif,'#513e58',Math.floor(remaining/(size*1.5)));
+    type(ctx,String(pageNo).padStart(2,'0'),745,1135,15,serif,'#926d9e','right');
+  }
   function dataURLToBytes(data){
     const raw=atob(data.split(',')[1]);const arr=new Uint8Array(raw.length);
     for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);
@@ -286,7 +357,7 @@
     const output=new Uint8Array(size);let off=0;for(const part of fragments){output.set(part,off);off+=part.length;}
     return new Blob([output],{type:'application/pdf'});
   }
-  async function download({edition='',profiles=[],coverFileId=null,demo=false,year='2025/2026',degree='PhD',title='Our Legacy',subtitle='The Class Yearbook',department='Industrial and Technology Education',settings={},imageSrc}){
+  async function download({edition='',profiles=[],coverFileId=null,demo=false,year='2025/2026',degree='PhD',title='Our Legacy',subtitle='The Class Yearbook',department='Industrial and Technology Education',settings={},customPages=[],imageSrc}){
     // Access is checked again inside the actual PDF exporter, not only on the button.
     // A published album is still browsable; this protects the site's official complete-book export.
     if(location.protocol!=='file:'){
@@ -298,13 +369,27 @@
     const photos=await Promise.all(approved.map(p=>loadJpeg(p.photoFileId?imageSrc(p.photoFileId):null)));
     const cover=await loadJpeg(coverFileId?imageSrc(coverFileId):null);
     const logo=await loadJpeg('/api/crest');
+    const ordered=window.OurLegacyPageOrder.build(approved,customPages);
+    const customPhotos={};
+    await Promise.all(ordered.filter(u=>u.kind==='custom').map(async unit=>{
+      const page=unit.page,photos={};
+      const slots=page.pageType==='leadership'?['deanPhotoId','hodPhotoId','pgPhotoId']:['imageFileId'];
+      await Promise.all(slots.map(async slot=>{photos[slot]=page[slot]?await loadJpeg(imageSrc(page[slot])):null;}));
+      customPhotos[page.id]=photos;
+    }));
     const pages=[];
-    pages.push(await raster(ctx=>pageCover(ctx,cover,year,department,demo,degree,title,subtitle,logo,settings)));
-    pages.push(await raster(ctx=>pageOpening(ctx,year,2,settings)));
-    for(let i=0;i<approved.length;i++){
-      pages.push(await raster(ctx=>pageScholar(ctx,approved[i],photos[i],i,pages.length+1,year,degree,logo,settings)));
+    for(const unit of ordered){
+      if(unit.kind==='cover')pages.push(await raster(ctx=>pageCover(ctx,cover,year,department,demo,degree,title,subtitle,logo,settings)));
+      else if(unit.kind==='opening')pages.push(await raster(ctx=>pageOpening(ctx,year,pages.length+1,settings)));
+      else if(unit.kind==='scholar'){
+        const i=unit.scholarIndex;
+        pages.push(await raster(ctx=>pageScholar(ctx,approved[i],photos[i],i,pages.length+1,year,degree,logo,settings)));
+      }else if(unit.kind==='custom'){
+        const p=unit.page,img=customPhotos[p.id]||{};
+        if(p.pageType==='leadership')pages.push(await raster(ctx=>pageLeadership(ctx,p,img,pages.length+1,year,degree)));
+        else pages.push(await raster(ctx=>pageEditorial(ctx,p,img.imageFileId||null,pages.length+1,year,degree)));
+      }else if(unit.kind==='closing')pages.push(await raster(ctx=>pageClosing(ctx,year,degree,logo,settings)));
     }
-    pages.push(await raster(ctx=>pageClosing(ctx,year,degree,logo,settings)));
     const blob=makePDF(pages);
     const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`FUT_Minna_${degreeLabel(degree)}_Yearbook_${year.replace(/\W/g,'-')}${demo?'_PREVIEW':''}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
     return {pages:pages.length,bytes:blob.size};

@@ -8,6 +8,8 @@
  */
 const YB_SHEET='YearbookProfiles';
 const YB_EDITIONS='YearbookEditions';
+const YB_PAGES='YearbookPages';
+const YB_PAGE_FIELDS=['id','editionKey','pageType','title','subtitle','body','placement','sortOrder','published','imageFileId','deanName','deanRole','deanPhotoId','hodName','hodRole','hodPhotoId','pgName','pgRole','pgPhotoId','createdAt','updatedAt'];
 const YB_FIELDS=['id','createdAt','cohort','fullName','matricNo','workplace','technologyOption','message','email','phone','shareContact','shareMatric','photoFileId','status','consentPublic','consentPrint','degree','editHash','editUntil','updatedAt','sortOrder','bookAccessHash','bookAccessUntil','bookAccessVersion'];
 const YB_ED_FIELDS=['editionKey','degree','cohort','title','subtitle','open','published','coverFileId','createdAt','heroHeadline','heroDescription','introQuote','introHeading','introText','openingHeading','openingText','closingHeading','closingText','portraitShape','coverShape','bookDownloadEnabled','bookAccessEpoch'];
 function doGet(){return ContentService.createTextOutput('OUR LEGACY · Yearbook service').setMimeType(ContentService.MimeType.TEXT);}
@@ -17,7 +19,7 @@ function doPost(e){
   const secret=PropertiesService.getScriptProperties().getProperty('YEARBOOK_API_SECRET');
   if(!secret||q.secret!==secret)return ybJson_({ok:false,error:'UNAUTHORIZED'});
   const action=String(q.action||'');
-  const write=['setBrandLogo','removeBrandLogo','submit','setStatus','setCover','createEdition','editionSettings','updateProfile','createEditLink','editSubmit','deleteProfile','moveProfile','adminCreateProfile','issueBookAccess','redeemBookAccess','revokeBookAccess'].includes(action);
+  const write=['setBrandLogo','removeBrandLogo','submit','setStatus','setCover','createEdition','editionSettings','updateProfile','createEditLink','editSubmit','deleteProfile','moveProfile','adminCreateProfile','issueBookAccess','redeemBookAccess','revokeBookAccess','savePage','deletePage','movePage','setPagePhoto'].includes(action);
   let lock=null;
   if(write){lock=LockService.getScriptLock();lock.waitLock(25000);}
   try {
@@ -29,11 +31,15 @@ function doPost(e){
     case 'removeBrandLogo':output=ybRemoveBrandLogo_();break;
     case 'editions':output=ybListEditions_(false);break;
     case 'public':output=ybPublic_(q.edition);break;
+    case 'savePage':output=ybSavePage_(q);break;
+    case 'deletePage':output=ybDeletePage_(q);break;
+    case 'movePage':output=ybMovePage_(q);break;
+    case 'setPagePhoto':output=ybSetPagePhoto_(q);break;
     case 'bookAccessStatus':output=ybBookStatus_(q);break;
     case 'issueBookAccess':output=ybIssueBook_(q);break;
     case 'redeemBookAccess':output=ybRedeemBook_(q);break;
     case 'revokeBookAccess':output=ybRevokeBook_(q);break;
-    case 'adminList':output={ok:true,branding:ybBrand_(),editions:ybListEditions_(true).editions,profiles:ybReadAll_(ybSheet_())};break;
+    case 'adminList':output={ok:true,branding:ybBrand_(),editions:ybListEditions_(true).editions,profiles:ybReadAll_(ybSheet_()),pages:ybPageRows_(null,true)};break;
     case 'submit':output=ybSubmit_(q,false);break;
     case 'adminCreateProfile':output=ybSubmit_(q,true);break;
     case 'setStatus':output=ybStatus_(q);break;
@@ -55,12 +61,30 @@ function doPost(e){
 }
 function ybJson_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
 function ybSheet_(name=YB_SHEET,headers=YB_FIELDS){
- const ss=SpreadsheetApp.getActiveSpreadsheet();if(!ss)throw new Error('OPEN_SCRIPT_FROM_GOOGLE_SHEET');
+ const ss=SpreadsheetApp.getActiveSpreadsheet();
+ if(!ss)throw new Error('OPEN_SCRIPT_FROM_GOOGLE_SHEET');
  let s=ss.getSheetByName(name);
- if(!s){s=ss.insertSheet(name);s.getRange(1,1,1,headers.length).setValues([headers]);s.setFrozenRows(1);s.getRange(1,1,1,headers.length).setFontWeight('bold').setFontColor('#fff').setBackground('#35184f');}
- const current=s.getRange(1,1,1,s.getLastColumn()).getValues()[0].map(String);
- const missing=headers.filter(k=>!current.includes(k));
- if(missing.length)s.getRange(1,current.length+1,1,missing.length).setValues([missing]);
+ if(!s)s=ss.insertSheet(name);
+ // getLastColumn() returns zero on a completely empty, already-created worksheet.
+ // Never request a zero-width range: it throws before the headers can be installed.
+ const lastColumn=s.getLastColumn();
+ const current=lastColumn>0?s.getRange(1,1,1,lastColumn).getValues()[0].map(v=>String(v).trim()):[];
+ if(!current.some(Boolean)){
+  // A blank first row above real records is suspicious; protect those records.
+  if(s.getLastRow()>1)throw new Error('SHEET_HEADER_MISSING_'+name);
+  if(s.getMaxColumns()<headers.length)s.insertColumnsAfter(s.getMaxColumns(),headers.length-s.getMaxColumns());
+  s.getRange(1,1,1,headers.length).setValues([headers]);
+  s.setFrozenRows(1);
+  s.getRange(1,1,1,headers.length).setFontWeight('bold').setFontColor('#fff').setBackground('#35184f');
+ }else{
+  // Preserve every existing row and column; extend only if required.
+  const missing=headers.filter(k=>!current.includes(k));
+  if(missing.length){
+   const total=lastColumn+missing.length;
+   if(s.getMaxColumns()<total)s.insertColumnsAfter(s.getMaxColumns(),total-s.getMaxColumns());
+   s.getRange(1,lastColumn+1,1,missing.length).setValues([missing]);
+  }
+ }
  return s;
 }
 function ybHeader_(s){const arr=s.getRange(1,1,1,s.getLastColumn()).getValues()[0].map(String),map={};arr.forEach((v,i)=>map[v]=i+1);return map;}
@@ -83,9 +107,29 @@ function ybEditorialSave_(s,row,q){const max={heroHeadline:110,heroDescription:3
 function ybListEditions_(admin){const s=ybEditionSheet_();return {ok:true,editions:ybReadAll_(s).filter(r=>admin||r.published==='true').map(r=>({editionKey:r.editionKey,degree:r.degree,cohort:r.cohort,title:r.title,subtitle:r.subtitle,open:r.open==='true',published:r.published==='true',coverFileId:r.coverFileId||null,bookDownloadEnabled:r.bookDownloadEnabled!=='false',...ybEditorial_(r)}))};}
 function ybEdition_(key){ybValidEdition_(key);const r=ybReadAll_(ybEditionSheet_()).find(r=>r.editionKey===key);if(!r)throw new Error('EDITION_NOT_FOUND');return r;}
 function ybInEdition_(r,key){const parsed=ybValidEdition_(key);return String(r.cohort)===parsed.cohort&&String(r.degree||'PhD').toLowerCase()===parsed.degree.toLowerCase();}
+function ybPagesSheet_(){return ybSheet_(YB_PAGES,YB_PAGE_FIELDS);}
+function ybPageRows_(edition,admin){return ybReadAll_(ybPagesSheet_()).filter(r=>(!edition||r.editionKey===edition)&&(admin||r.published==='true')).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)||String(a.createdAt).localeCompare(String(b.createdAt))).map(r=>{
+ const page={id:r.id,editionKey:r.editionKey,pageType:r.pageType,title:r.title,subtitle:r.subtitle,body:r.body,placement:r.placement,sortOrder:Number(r.sortOrder)||0,published:r.published==='true',imageFileId:r.imageFileId||'',deanName:r.deanName||'',deanRole:r.deanRole||'',deanPhotoId:r.deanPhotoId||'',hodName:r.hodName||'',hodRole:r.hodRole||'',hodPhotoId:r.hodPhotoId||'',pgName:r.pgName||'',pgRole:r.pgRole||'',pgPhotoId:r.pgPhotoId||'',createdAt:r.createdAt||''};return page;
+ });}
+function ybPagePlacement_(value){const v=String(value||'');if(['afterCover','afterOpening','beforeScholars','afterScholars','beforeClosing','afterClosing'].includes(v))return v;
+ if(/^afterScholar:[a-f0-9-]{36}$/.test(v))return v;throw new Error('INVALID_PAGE_PLACEMENT');}
+function ybPageFind_(id,edition){const r=ybReadAll_(ybPagesSheet_()).find(p=>p.id===id&&p.editionKey===edition);if(!r)throw new Error('PAGE_NOT_FOUND');return r;}
+function ybSavePage_(q){ybEdition_(q.edition);const s=ybPagesSheet_(),type=String(q.pageType||'');if(!['leadership','editorial'].includes(type))throw new Error('INVALID_PAGE_TYPE');
+ const place=ybPagePlacement_(q.placement);if(place.startsWith('afterScholar:')){const p=ybFind_(place.slice(13));if(!ybInEdition_(p,q.edition))throw new Error('SCHOLAR_IN_DIFFERENT_EDITION');}
+ const r=q.id?ybPageFind_(q.id,q.edition):null;const rows=ybReadAll_(s).filter(p=>p.editionKey===q.edition);if(!r&&rows.length>=45)throw new Error('PAGE_LIMIT_REACHED');
+ const fields={pageType:type,title:ybString_(q.title,100)||'Academic Leadership',subtitle:ybString_(q.subtitle,170),body:ybString_(q.body,900),placement:place,published:q.published===true?'true':'false',updatedAt:new Date().toISOString()};
+ for(const [key,max] of Object.entries({deanName:95,deanRole:115,hodName:95,hodRole:115,pgName:95,pgRole:115}))fields[key]=ybString_(q[key],max);
+ if(r){Object.keys(fields).forEach(k=>ybCell_(s,r.rowNumber,k,fields[k]));return {ok:true,id:r.id};}
+ const id=Utilities.getUuid(),values={id,editionKey:q.edition,...fields,sortOrder:String(rows.length+1),createdAt:new Date().toISOString()};s.appendRow(Object.keys(ybHeader_(s)).map(key=>values[key]||''));return {ok:true,id};
+}
+function ybMovePage_(q){const s=ybPagesSheet_(),r=ybPageFind_(q.id,q.edition),items=ybReadAll_(s).filter(p=>p.editionKey===q.edition&&p.placement===r.placement).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)||String(a.createdAt).localeCompare(String(b.createdAt)));
+ const i=items.findIndex(p=>p.id===r.id),j=i+(q.direction==='up'?-1:1);if(j<0||j>=items.length)return {ok:true};const moved=items.splice(i,1)[0];items.splice(j,0,moved);items.forEach((p,k)=>ybCell_(s,p.rowNumber,'sortOrder',k+1));return {ok:true};}
+function ybDeletePage_(q){const s=ybPagesSheet_(),r=ybPageFind_(q.id,q.edition);['imageFileId','deanPhotoId','hodPhotoId','pgPhotoId'].forEach(key=>{if(r[key])try{DriveApp.getFileById(r[key]).setTrashed(true);}catch(e){}});s.deleteRow(r.rowNumber);return {ok:true};}
+function ybSetPagePhoto_(q){const s=ybPagesSheet_(),r=ybPageFind_(q.id,q.edition),slot=String(q.slot||'');if(!['imageFileId','deanPhotoId','hodPhotoId','pgPhotoId'].includes(slot))throw new Error('INVALID_PAGE_PHOTO_SLOT');if(slot==='imageFileId'&&r.pageType!=='editorial'||slot!=='imageFileId'&&r.pageType!=='leadership')throw new Error('PAGE_TYPE_MISMATCH');
+ const id=ybPhoto_(q.photoBase64,'Yearbook-'+q.edition+'-'+r.id+'-'+slot+'.jpg');ybCell_(s,r.rowNumber,slot,id);ybCell_(s,r.rowNumber,'updatedAt',new Date().toISOString());if(r[slot])try{DriveApp.getFileById(r[slot]).setTrashed(true);}catch(e){}return {ok:true,fileId:id};}
 function ybPublic_(edition){const ed=ybEdition_(edition);const rows=ed.published==='true'?ybReadAll_(ybSheet_()).filter(r=>ybInEdition_(r,edition)&&r.status==='approved'&&r.consentPublic==='true'&&r.consentPrint==='true'):[];
  rows.sort((a,b)=>(Number(a.sortOrder)||a.rowNumber)-(Number(b.sortOrder)||b.rowNumber));
- return {ok:true,edition:edition,meta:{degree:ed.degree,cohort:ed.cohort,title:ed.title,subtitle:ed.subtitle,open:ed.open==='true',published:ed.published==='true',bookDownloadEnabled:ed.bookDownloadEnabled!=='false',...ybEditorial_(ed)},coverFileId:ed.coverFileId||((edition==='phd-2025-2026')?PropertiesService.getScriptProperties().getProperty('COVER_2025/2026'):null),profiles:rows.map(r=>({id:r.id,fullName:r.fullName,workplace:r.workplace,technologyOption:r.technologyOption||'',message:r.message,phone:r.shareContact==='true'?(r.phone||'').replace(/^'(?=\+)/,''):'',email:r.shareContact==='true'?r.email:'',matricNo:r.shareMatric==='true'?r.matricNo:'',photoFileId:r.photoFileId,createdAt:r.createdAt}))};
+ return {ok:true,edition:edition,meta:{degree:ed.degree,cohort:ed.cohort,title:ed.title,subtitle:ed.subtitle,open:ed.open==='true',published:ed.published==='true',bookDownloadEnabled:ed.bookDownloadEnabled!=='false',...ybEditorial_(ed)},pages:ed.published==='true'?ybPageRows_(edition,false):[],coverFileId:ed.coverFileId||((edition==='phd-2025-2026')?PropertiesService.getScriptProperties().getProperty('COVER_2025/2026'):null),profiles:rows.map(r=>({id:r.id,fullName:r.fullName,workplace:r.workplace,technologyOption:r.technologyOption||'',message:r.message,phone:r.shareContact==='true'?(r.phone||'').replace(/^'(?=\+)/,''):'',email:r.shareContact==='true'?r.email:'',matricNo:r.shareMatric==='true'?r.matricNo:'',photoFileId:r.photoFileId,createdAt:r.createdAt}))};
 }
 function ybFolder_(){const props=PropertiesService.getScriptProperties();const id=props.getProperty('YEARBOOK_DRIVE_FOLDER_ID');if(id)return DriveApp.getFolderById(id);const folder=DriveApp.createFolder('OUR LEGACY - Yearbook Private Photographs');props.setProperty('YEARBOOK_DRIVE_FOLDER_ID',folder.getId());return folder;}
 function ybPhoto_(base64,name){
@@ -151,7 +195,8 @@ function ybGetImage_(q){const id=String(q.fileId||''),admin=q.admin===true,profi
  const legacyCover=q.edition==='phd-2025-2026'&&PropertiesService.getScriptProperties().getProperty('COVER_2025/2026')===id;
  const readable=rows.some(r=>r.photoFileId===id&&ybInEdition_(r,q.edition)&&(admin||(r.status==='approved'&&r.consentPublic==='true'&&r.consentPrint==='true'&&ybEdition_(q.edition).published==='true')||(profileId===r.id&&r.editHash&&r.editHash===q.editHash&&r.editUntil&&new Date(r.editUntil).getTime()>Date.now())));
  const listedLogo=PropertiesService.getScriptProperties().getProperty('YEARBOOK_BRAND_LOGO_ID')===id;
- if(!(listedLogo||listedCover||legacyCover||readable||(admin&&ybReadAll_(ybEditionSheet_()).some(r=>r.coverFileId===id))))throw new Error('NOT_AUTHORIZED_TO_READ_PHOTO');
+ const pagePhotos=ybReadAll_(ybPagesSheet_()).some(p=>p.editionKey===q.edition&&(admin||p.published==='true'&&ybEdition_(q.edition).published==='true')&&['imageFileId','deanPhotoId','hodPhotoId','pgPhotoId'].some(slot=>p[slot]===id&&!!id));
+ if(!(listedLogo||listedCover||legacyCover||pagePhotos||readable||(admin&&ybReadAll_(ybEditionSheet_()).some(r=>r.coverFileId===id))))throw new Error('NOT_AUTHORIZED_TO_READ_PHOTO');
  const bytes=DriveApp.getFileById(id).getBlob().getBytes();if(bytes.length>1550000)throw new Error('IMAGE_TOO_LARGE');return {ok:true,base64:Utilities.base64Encode(bytes)};
 }
 // Full-book access is separate from publicly approved profile viewing and individual-page export.
@@ -163,4 +208,4 @@ function ybIssueBook_(q){const ed=ybBookEdition_(q);if(ed.bookDownloadEnabled===
 function ybRedeemBook_(q){const ed=ybBookEdition_(q);if(ed.bookDownloadEnabled==='false')throw new Error('VERIFIED_DOWNLOADS_PAUSED');const r=ybBookProfile_(q);if(!/^[a-f0-9]{64}$/.test(String(q.bookAccessHash||''))||!r.bookAccessHash||r.bookAccessHash!==q.bookAccessHash||(!Number.isFinite(new Date(r.bookAccessUntil).getTime())||new Date(r.bookAccessUntil).getTime()<Date.now()))throw new Error('BOOK_INVITATION_EXPIRED');const s=ybSheet_();ybCell_(s,r.rowNumber,'bookAccessHash','');ybCell_(s,r.rowNumber,'bookAccessUntil','');return {ok:true,version:Number(r.bookAccessVersion)||0,epoch:Number(ed.bookAccessEpoch)||0};}
 function ybBookStatus_(q){if(q.admin===true){ybEdition_(q.edition);return {ok:true,allowed:true,admin:true};}const ed=ybBookEdition_(q);if(ed.bookDownloadEnabled==='false')throw new Error('VERIFIED_DOWNLOADS_PAUSED');const r=ybBookProfile_(q);if((Number(r.bookAccessVersion)||0)!==Number(q.version)||(Number(ed.bookAccessEpoch)||0)!==Number(q.epoch))throw new Error('BOOK_ACCESS_REVOKED');return {ok:true,allowed:true};}
 function ybRevokeBook_(q){ybBookProfile_(q);const r=ybFind_(q.id);ybRevokeBookRow_(ybSheet_(),r);return {ok:true};}
-function initialiseYearbook(){ybSheet_();ybEditionSheet_();ybFolder_();Logger.log('Yearbook Studio initialised. Configure YEARBOOK_API_SECRET and deploy as web app.');}
+function initialiseYearbook(){ybSheet_();ybEditionSheet_();ybPagesSheet_();ybFolder_();Logger.log('Yearbook Studio initialised. Configure YEARBOOK_API_SECRET and deploy as web app.');}
