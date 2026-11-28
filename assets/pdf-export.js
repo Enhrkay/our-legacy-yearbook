@@ -110,6 +110,49 @@
     else{const grad=c.createLinearGradient(x,y,x+w,y+h);grad.addColorStop(0,'#806596');grad.addColorStop(1,'#302047');rect(c,x,y,w,h,grad);type(c,'✦',x+w/2,y+h/2-12,90,serif,'#f2d5ab','center');type(c,emptyLabel,x+w/2,y+h/2+38,18,sans,'#ffffff','center','600');}
     c.restore();
   }
+  // Class-cover photographs are archival group records: every person must remain visible.
+  // Unlike scholar portraits, these use "contain", not "cover". The unobtrusive plum
+  // matte is intentional when a panoramic picture cannot fill the portrait-sized frame.
+  function imageContain(c,img,x,y,w,h,shape='classic'){
+    c.save();
+    c.beginPath();c.rect(x,y,w,h);c.clip();
+    const matte=c.createLinearGradient(x,y,x+w,y+h);
+    matte.addColorStop(0,'#765783');matte.addColorStop(.5,'#46275f');matte.addColorStop(1,'#241334');
+    rect(c,x,y,w,h,matte);
+    if(!img){
+      type(c,'✦',x+w/2,y+h/2-12,90,serif,'#f2d5ab','center');
+      type(c,'CLASS PHOTOGRAPH',x+w/2,y+h/2+38,18,sans,'#ffffff','center','600');
+    }else{
+      const iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
+      if(iw>0&&ih>0){
+        const aspect=iw/ih;
+        let safeX=x+8,safeY=y+8,safeW=w-16,safeH=h-16;
+        // A photograph contained in a circular/arched mask is additionally inset
+        // so its own corners are not clipped by the selected decorative frame.
+        if(shape==='circle'){
+          const r=Math.min(w,h)*.49-7;
+          const safeHForAspect=2*r/Math.sqrt(1+aspect*aspect);
+          const safeWForAspect=aspect*safeHForAspect;
+          safeW=Math.min(safeW,safeWForAspect);safeH=Math.min(safeH,safeHForAspect);
+          safeX=x+(w-safeW)/2;safeY=y+(h-safeH)/2;
+        }else if(shape==='arch'){
+          safeX=x+w*.15;safeY=y+h*.23;safeW=w*.70;safeH=h*.70;
+        }else if(shape==='rounded'){
+          safeX=x+17;safeY=y+17;safeW=w-34;safeH=h-34;
+        }
+        const scale=Math.min(safeW/iw,safeH/ih);
+        const rw=iw*scale,rh=ih*scale;
+        c.drawImage(img,safeX+(safeW-rw)/2,safeY+(safeH-rh)/2,rw,rh);
+      }
+    }
+    c.restore();
+  }
+  function framedContainedCover(c,img,x,y,w,h,shape='classic'){
+    c.save();framePath(c,x,y,w,h,shape);c.clip();
+    imageContain(c,img,x,y,w,h,shape);
+    c.restore();
+    c.save();framePath(c,x,y,w,h,shape);c.strokeStyle=C.gold;c.lineWidth=2.2;c.stroke();c.restore();
+  }
   function framePath(c,x,y,w,h,shape){
     const selected=['classic','rounded','circle','arch'].includes(shape)?shape:'classic';
     c.beginPath();
@@ -148,7 +191,7 @@
       type(ctx,title,413,337,size,serif,foil(ctx,160,290,660,380),'center','600',650);
     }
     type(ctx,(degreeLabel(degree)+' · '+subtitle.toUpperCase()).slice(0,63),413,421,15,sans,'#e6d7e6','center','600',660);
-    if((settings.coverShape||'classic')==='classic')rect(ctx,84,468,659,396,'#bba07c');framedImage(ctx,img,91,475,645,382,'CLASS PHOTOGRAPH',settings.coverShape||'classic');
+    if((settings.coverShape||'classic')==='classic')rect(ctx,84,468,659,396,'#bba07c');framedContainedCover(ctx,img,91,475,645,382,settings.coverShape||'classic');
     type(ctx,year,413,935,44,serif,foil(ctx,280,900,550,940),'center','600');
     type(ctx,department.toUpperCase(),413,988,15,sans,'#ebe0ed','center','600',630);
     type(ctx,'SCHOOL OF SCIENCE AND TECHNOLOGY EDUCATION',413,1023,14,sans,'#d6c1df','center','600',620);

@@ -728,3 +728,11 @@ html[data-theme=dark] .studio-page-item p{color:#d9c0e1}
 @media(max-width:920px){.studio-leadership-fields{grid-template-columns:1fr 1fr}.studio-page-item{grid-template-columns:52px 1fr}.page-item-actions{grid-column:1/-1}}
 @media(max-width:720px){.studio-page-manager{padding:17px}.studio-page-manager .section-header{flex-direction:column}.studio-page-actions{width:100%}.studio-page-fields,.studio-leadership-fields{grid-template-columns:1fr}.studio-page-fields .field:last-child{grid-column:auto}.studio-page-item{grid-template-columns:40px 1fr;gap:12px;padding:12px}.page-item-icon{width:40px;height:51px}.legacy-custom{padding:25px 23px!important}.legacy-custom h2{font-size:31px}.leader-photo{height:181px}.leadership-person strong{font-size:13px}.leadership-person small{font-size:8px}.print-custom{padding:30px 34px}.print-custom-top h2{font-size:31px}.print-leader-portrait{height:210px}.print-leaders{gap:10px}.print-leaders article h3{font-size:17px}}
 @media print{.print-custom{width:210mm!important;height:297mm!important;padding:19mm 17mm!important;background:#f9f3e7!important;color:#3b254d!important;page-break-after:always!important}.print-custom::before{height:8mm!important}.print-custom-top h2{font-size:48px!important}.print-leaders{margin-top:10mm!important;gap:5mm!important}.print-leader-portrait{height:88mm!important}.print-leaders article h3{font-size:25px!important}.print-leadership blockquote{margin-top:15mm!important;font-size:18px!important}.print-editorial-photo{height:123mm!important}.print-editorial-text{font-size:20px!important}.print-custom-bottom{bottom:9mm!important;left:17mm!important;right:17mm!important}}
+
+/* OUR LEGACY 3.8.2 — Full-width group photograph in the browser's A4 print cover.
+   The PDF exporter uses the matching contained-photo treatment. */
+.print-cover .print-image{background:linear-gradient(133deg,#765783,#46275f 50%,#241334)}
+.print-cover .print-image img{width:100%;height:100%;box-sizing:border-box;object-fit:contain;padding:7px}
+html[data-cover-shape=circle] .print-cover .print-image img{width:68%;height:68%;padding:0}
+html[data-cover-shape=arch] .print-cover .print-image img{width:70%;height:70%;padding:0}
+html[data-cover-shape=rounded] .print-cover .print-image img{padding:24px}
