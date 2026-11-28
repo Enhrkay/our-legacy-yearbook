@@ -172,10 +172,13 @@
   function editorial(settings,key,fallback){const value=settings&&typeof settings[key]==='string'&&settings[key].trim()?settings[key].trim():fallback;return value;}
   function crest(ctx,logo,cx,cy,diameter){
     if(!logo)return;
-    ctx.save();ctx.beginPath();ctx.arc(cx,cy,diameter/2+7,0,Math.PI*2);ctx.fillStyle='#fffdf9';ctx.fill();
+    ctx.save();
+    ctx.beginPath();ctx.arc(cx,cy,diameter/2+7,0,Math.PI*2);
+    ctx.fillStyle='#fffdf9';ctx.fill();ctx.clip(); // Never print square JPEG corners.
     const s=Math.min((diameter-6)/logo.naturalWidth,(diameter-6)/logo.naturalHeight);
     const w=logo.naturalWidth*s,h=logo.naturalHeight*s;
-    ctx.drawImage(logo,cx-w/2,cy-h/2,w,h);ctx.restore();
+    ctx.drawImage(logo,cx-w/2,cy-h/2,w,h);
+    ctx.restore();
   }
   function pageCover(ctx,img,year,department,demo,degree='PhD',title='Our Legacy',subtitle='The Class Yearbook',logo=null,settings={}){
     velvetSurface(ctx);
@@ -411,7 +414,8 @@
     const approved=profiles.length?profiles:(demo?Array.from({length:3},(_,i)=>({id:`demo-${i}`,fullName:`Your Classmate ${String(i+1).padStart(2,'0')}`,technologyOption:['Electrical and Electronics Technology','Automobile Technology','Building Technology'][i],workplace:'FUT Minna · Preview card',message:'A story worth preserving for future generations.',phone:'0800 000 0000',email:'scholar@example.org',matricNo:'SAMPLE/0000',photoFileId:null})):[]);
     const photos=await Promise.all(approved.map(p=>loadJpeg(p.photoFileId?imageSrc(p.photoFileId):null)));
     const cover=await loadJpeg(coverFileId?imageSrc(coverFileId):null);
-    const logo=await loadJpeg('/api/crest');
+    const cleanCrest=await window.OurLegacyCrest?.getDataUrl?.();
+    const logo=await loadJpeg(cleanCrest||'/api/crest');
     const ordered=window.OurLegacyPageOrder.build(approved,customPages);
     const customPhotos={};
     await Promise.all(ordered.filter(u=>u.kind==='custom').map(async unit=>{
@@ -441,7 +445,8 @@
     if(!profile || !profile.id)throw new Error('Select a published scholar profile.');
     if(document.fonts?.ready)await document.fonts.ready;
     const photo=await loadJpeg(profile.photoDataUrl || (profile.photoFileId?imageSrc(profile.photoFileId):null));
-    const logo=await loadJpeg('/api/crest');
+    const cleanCrest=await window.OurLegacyCrest?.getDataUrl?.();
+    const logo=await loadJpeg(cleanCrest||'/api/crest');
     // The exact same one-page scholar layout as the complete yearbook.
     const pages=[await raster(ctx=>pageScholar(ctx,profile,photo,0,1,year,degree,logo,settings))];
     const blob=makePDF(pages),url=URL.createObjectURL(blob),a=document.createElement('a');

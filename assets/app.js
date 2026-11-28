@@ -269,7 +269,15 @@ async function submitProfile(){
  }finally{if(button?.isConnected){button.disabled=false;button.textContent='Submit my page for approval ↗';}}
 }
 function refreshCrestImages(){
- document.querySelectorAll('img[src^="/api/crest"]').forEach(img=>{img.style.display='';img.src='/api/crest?v='+Date.now();});
+ // The coordinator may replace the crest at any time; do not reuse a stale
+ // in-memory logo after uploading or removing it.
+ window.OurLegacyCrest?.invalidate();
+ document.querySelectorAll('img[src^="/api/crest"],img[data-legacy-crest]').forEach(img=>{
+  img.removeAttribute('data-legacy-crest');
+  img.style.display='';
+  img.src='/api/crest?v='+Date.now();
+ });
+ window.OurLegacyCrest?.sync();
 }
 function applyTheme(theme){
  const next=theme==='dark'?'dark':'light';document.documentElement.dataset.theme=next;

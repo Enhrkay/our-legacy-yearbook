@@ -736,3 +736,14 @@ html[data-theme=dark] .studio-page-item p{color:#d9c0e1}
 html[data-cover-shape=circle] .print-cover .print-image img{width:68%;height:68%;padding:0}
 html[data-cover-shape=arch] .print-cover .print-image img{width:70%;height:70%;padding:0}
 html[data-cover-shape=rounded] .print-cover .print-image img{padding:24px}
+
+/* OUR LEGACY 3.8.3 — one circular university crest throughout the website.
+   The shared JS removes JPEG-baked white corners. Never add a square
+   white background on top of that corrected transparent image. */
+.book-symbol,.brand-mark,.print-university-crest,.studio-logo-preview{overflow:hidden;border-radius:50%;isolation:isolate}
+.book-symbol .official-crest,.print-university-crest .official-crest,
+.brand-mark img,.studio-logo-preview>img{background:transparent!important;object-fit:contain;clip-path:circle(49.5% at 50% 50%)}
+
+/* Hide the JPEG temporarily so a white-square flash never precedes cleanup. */
+.official-crest[src^="/api/crest"],.brand-mark img[src^="/api/crest"],
+.studio-logo-preview img[src^="/api/crest"]{visibility:hidden}
